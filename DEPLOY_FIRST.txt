@@ -1,0 +1,20 @@
+LIQUID DEMOCRACY v0.4.1 CLOUD — FIRST DEPLOY (WINDOWS)
+
+1. Create/sign in to a Cloudflare account.
+2. Install current Node.js LTS if `node` / `npm` do not work in Command Prompt.
+3. Double-click:
+
+   scripts\setup_cloudflare_windows.bat
+
+4. Approve the browser login opened by `wrangler login`.
+5. The script creates the D1 database, applies migrations, and deploys.
+6. At the end, copy the stable URL printed by Wrangler, normally:
+
+   https://liquid-democracy.<your-account-subdomain>.workers.dev
+
+Your computer can be turned off after deployment.
+
+IMPORTANT ALPHA SECURITY:
+wrangler.jsonc currently has TEST_PIN_BYPASS=true for easy testing.
+Anyone who has the public URL can use the UI test bypass.
+Set it to false and redeploy before serious use.

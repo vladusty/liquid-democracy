@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Liquid Democracy</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="brand">Liquid Democracy <span class="cloud-pill">Cloud</span></div>
+    <div class="subtitle">revocable, transitive and transparent collective decisions</div>
+    <div class="test-banner">v0.4.1 ALPHA · Cloudflare Workers + D1 · PIN actions · optional test bypass</div>
+  </div>
+  <div class="identity-wrap">
+    <div class="selectors">
+      <label>Organization<select id="organizationSelect"></select></label>
+      <label>I am<select id="userSelect"></select></label>
+      <button id="addUserBtn" class="ghost" type="button">+ profile</button>
+    </div>
+    <label class="test-pin-toggle"><input type="checkbox" id="testPinBypass" /><span>Test: ignore PINs</span></label>
+  </div>
+</header>
+
+<main class="layout">
+  <div id="membershipBanner" class="membership-banner hidden"></div>
+  <nav class="tabs">
+    <button data-tab="home" class="active">Decisions</button>
+    <button data-tab="new">+ New</button>
+    <button data-tab="trust">Trust</button>
+    <button data-tab="activity"><span class="desktop-label">What changed</span><span class="mobile-label">Changes</span> <span id="unreadBadge" class="badge hidden"></span></button>
+    <button data-tab="org"><span class="desktop-label">Organization</span><span class="mobile-label">Org</span></button>
+  </nav>
+
+  <section id="tab-home" class="tab active">
+    <div class="section-head">
+      <div><h1>Decisions</h1><p>Direct votes override delegation. Endorsements are always personal and are never delegated.</p></div>
+      <label class="decision-filter"><input type="checkbox" id="showInactiveDecisions" /><span>Show inactive / completed</span></label>
+    </div>
+    <div id="decisionFilterSummary" class="small"></div>
+    <div id="decisionList"></div>
+  </section>
+
+  <section id="tab-new" class="tab">
+    <h1>New decision</h1>
+    <p>The constitution determines whether a proposal opens immediately or first collects endorsements.</p>
+    <form id="decisionForm" class="panel form-grid">
+      <label class="wide">What should be decided?<input name="title" maxlength="180" required placeholder="Support 24/7 library access during exams" /></label>
+      <label class="wide">Description<textarea name="description" rows="4" placeholder="Define exactly what SUPPORT means."></textarea></label>
+      <label>Decision type<select name="decision_type" id="decisionType"><option value="STANDING">Standing — remains in force</option><option value="ONE_TIME">One-time — action/event at a date</option></select></label>
+      <label id="effectiveAtWrap" class="hidden">Action / event date and time<input name="effective_at_local" id="effectiveAt" type="datetime-local" /></label>
+      <label>Scope / group<select name="space_id" id="decisionSpace"></select></label>
+      <label>Topic (optional)<select name="topic_id" id="decisionTopic"></select></label>
+      <div class="wide inline-create"><span>Need a reusable topic?</span><input id="quickTopicName" maxlength="80" placeholder="Academic affairs" /><button type="button" id="quickTopicBtn" class="ghost">+ Create topic</button></div>
+      <div class="wide actions"><button class="primary" type="submit">Create proposal</button></div>
+    </form>
+  </section>
+
+  <section id="tab-trust" class="tab">
+    <h1>Delegation / trust</h1>
+    <p>Delegation is a fallback. A direct vote always wins. You can also delegate only one specific decision.</p>
+    <form id="delegationForm" class="panel form-grid">
+      <label>Scope<select name="scope_type" id="scopeType"><option value="ORG">All organization decisions</option><option value="DECISION">One specific decision</option><option value="SPACE">One group</option><option value="TOPIC">One topic</option><option value="SPACE_TOPIC">Group + topic</option></select></label>
+      <label id="scopeSpaceWrap" class="hidden">Group<select name="space_id" id="scopeSpace"></select></label>
+      <label id="scopeTopicWrap" class="hidden">Topic<select name="topic_id" id="scopeTopic"></select></label>
+      <label id="scopeDecisionWrap" class="hidden">Decision<select name="decision_id" id="scopeDecision"></select></label>
+      <label>Trust<select name="to_user_id" id="delegateTo"></select></label>
+      <div class="wide actions"><button class="primary" type="submit">Save delegation</button><button class="danger-outline" id="revokeDelegation" type="button">Remove delegation for this scope</button></div>
+    </form>
+    <div id="delegationList"></div>
+  </section>
+
+  <section id="tab-activity" class="tab"><h1>What changed</h1><p>Votes, endorsements, delegations and status transitions are preserved here.</p><div id="activityList"></div></section>
+
+  <section id="tab-org" class="tab">
+    <h1>Organization</h1>
+    <div id="orgOverview"></div>
+    <div class="two-col top-gap">
+      <div class="panel"><h3>Groups / spaces</h3><p class="small">A scoped decision counts members of that group and its child groups.</p><form id="spaceForm" class="compact-form"><input name="name" required placeholder="Faculty of Humanities" /><select name="parent_id" id="spaceParent"></select><button class="primary" type="submit">Create group</button></form><div id="spaceList" class="simple-list"></div></div>
+      <div class="panel"><h3>Topics</h3><p class="small">Reusable delegation domains such as Academic affairs or Housing.</p><form id="topicForm" class="compact-form"><input name="name" required placeholder="Student welfare" /><button class="primary" type="submit">Create topic</button></form><div id="topicList" class="simple-list"></div></div>
+    </div>
+    <div class="panel top-gap"><h3>Members</h3><div id="memberList" class="member-grid"></div></div>
+    <div class="panel top-gap"><h3>Constitution</h3><div id="constitutionView"></div></div>
+    <div class="panel top-gap"><h3>Create another organization</h3><form id="organizationForm" class="form-grid"><label class="wide">Organization name<input name="name" required placeholder="University Student Community" /></label><label>Template<select name="preset" id="organizationPreset"><option value="SMALL_TEAM">Small team</option><option value="STUDENT_ORG">Student organisation / council</option><option value="NGO">Association / NGO</option><option value="COMMUNITY">Community / cooperative</option><option value="CUSTOM">Custom</option></select></label><div id="customConstitutionFields" class="wide custom-rules hidden"><label class="check-row"><input id="customEndorsements" type="checkbox" /><span>Require endorsements before a vote</span></label><label>Endorsement share (%)<input id="customEndorsementFraction" type="number" min="0.1" max="100" step="0.1" value="5" /></label><label>Minimum endorsements<input id="customEndorsementMin" type="number" min="1" value="2" /></label><label>Skip endorsements below electorate<input id="customBypassUnder" type="number" min="1" value="7" /></label><label>Enactment<select id="customEnactMode"><option value="MAJORITY">Strict majority</option><option value="TWO_THIRDS">Two-thirds</option><option value="FRACTION">Custom fraction</option></select></label><label id="customEnactFractionWrap" class="hidden">Enactment share (%)<input id="customEnactFraction" type="number" min="0.1" max="100" step="0.1" value="60" /></label><label>Revocation (% OPPOSE)<input id="customRevokeFraction" type="number" min="0.1" max="100" step="0.1" value="66.7" /></label></div><div class="wide actions"><button class="primary" type="submit">Create organization</button></div></form></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">×</button><div id="modalContent"></div></div></div>
+<div id="pinModal" class="modal hidden"><div class="modal-card auth-card"><button id="pinModalClose" class="modal-close">×</button><h2 id="pinModalTitle">Enter PIN</h2><p id="pinModalText"></p><form id="pinForm"><label>PIN<input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" required placeholder="4–8 digits" /></label><div class="actions"><button class="primary" type="submit">Trust this device</button></div></form></div></div>
+<div id="memberModal" class="modal hidden"><div class="modal-card auth-card"><button id="memberModalClose" class="modal-close">×</button><h2>Create profile</h2><p>This browser becomes trusted immediately.</p><form id="memberForm"><label>Name<input id="memberName" required maxlength="80" /></label><label>PIN<input id="memberPin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" required /></label><label>Repeat PIN<input id="memberPinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" required /></label><div class="actions"><button class="primary" type="submit">Create profile</button></div></form></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body></html>
